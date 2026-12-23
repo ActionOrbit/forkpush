@@ -1,0 +1,107 @@
+\documentclass[10pt]{article}
+\usepackage[margin=0.94in]{geometry}
+\usepackage{amsmath,graphicx,booktabs,xcolor,hyperref}
+\definecolor{teal}{HTML}{324AE1}
+\hypersetup{colorlinks=true,urlcolor=teal,citecolor=teal,linkcolor=teal,pdftitle={ForkPush: When More Accurate Tracking Yields Fewer Successful Pushes}}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
+\newcommand{\tagline}[1]{{\color{teal}\sffamily\small\bfseries ACTIONORBIT \quad / \quad #1}\par\vspace{3pt}\hrule\vspace{8pt}}
+\newcommand{\lab}[1]{\textbf{#1}\quad}
+\newcommand{\captionline}[2]{\par{\small\textbf{Figure #1.} #2}\par}
+\begin{document}
+\tagline{RESEARCH BRIEF \hfill SINGLE-TRACE STUDY}
+{\LARGE\bfseries ForkPush: When More Accurate Tracking Yields\\[3pt] Fewer Successful Pushes\par}
+{\large A real-to-simulation case study of planar contact and robot control\par}
+{\small\color{teal}Exploratory simulation study. One public recording. No new hardware trials.}
+\begin{abstract}
+We ask whether closer tracking of a prescribed tool trajectory increases the set of actions that place a pushed object at a specified pose. We calibrate a planar contact model using a prefix of one public robot push, drive a simulated seven-axis Franka Panda and evaluate 325 perturbed commands under three controllers and four contact models. In the best prefix fit, velocity feedforward reduces mean probe tracking error from 5.95 to 0.23 mm, yet only 26 commands meet the final pose tolerances, compared with 32 for position control. Eleven actions switch to passing and seventeen switch to failing. Across the four models, the benefit of a goal-aware stop rule varies from zero to fifteen additional passing commands relative to feedforward. A force diagnostic on the same recording exposes a mismatch even when yaw is predicted closely. A further 48,750 simulations test gain, delay, initial pose and approach. An exploratory force-sensitive fit reverses the ranking by one command. The recording provides no real outcomes for the perturbed commands.
+\end{abstract}
+\section{From one motion to a set of actions}
+Consider a robot that pushes a steel part into a target pose. A position servo may lag the planned motion, stopping the part short of its intended destination. If the planned push is already too long, the same lag can help. Evaluating the end effector alone misses this distinction. We study it using one measured push and a controlled family of nearby commands.
+\begin{center}\includegraphics[width=.97\linewidth]{maps.pdf}\end{center}
+\captionline{1}{Passing commands in green for the best prefix fit. A cross marks the measured command. The axes index a rotation of the path and a nominal change in stroke. Each map uses the same target and a fixed 800 ms horizon.}
+Our experimental unit is a pair of simulated executions with the same commanded path, initial state and contact parameters. We compare their probe paths, object outcomes and binary decisions. We then repeat the comparison under alternative prefix fits and a smaller integration step. Changing controllers at fixed commands separates controller effects from path selection.
+
+\lab{Scope.} The source is one recorded industrial robot push from Yu et al.~\cite{yu}. Our Panda is simulated. The 3,900 primary episodes share a single reference and cannot be treated as independent draws from a population of tasks. The maps quantify coverage on the chosen grid.
+\newpage
+\tagline{01 \quad MEASUREMENTS AND DYNAMICS}
+\section{Reconstructing the push}
+\lab{Source and alignment.} We use the publicly distributed plywood hexagon example from the MIT MCube repository~\cite{record}. Its filename specifies 150 mm/s, side 1, contact fraction 0 and angle $-0.349$ rad. We read 205 tip samples, 207 object poses and 206 wrench samples, each with its own timestamps. We linearly interpolate each stream at 1 ms intervals starting at their latest first timestamp, keeping the first 800 ms. Yaw does not wrap on this interval. We translate the initial center to $(0.475,0)$ m and rotate the scene so that the tip begins on the negative $x$ axis relative to the center. Yaw receives the same rotation. The center travels 42.0 mm in net displacement and the block turns clockwise by $33.8^\circ$.
+\lab{Physical representation.} The regular hexagonal prism has radius 60.5 mm, thickness 13 mm, mass 0.9827 kg and planar inertia $0.001497$ kg m$^2$ following the source shape description~\cite{record}. Its generalized coordinates are two translations and yaw. This removes tipping, lift and vertical dynamics. A spherical contact proxy with assumed radius 4.75 mm interacts with the convex prism. The nominal probe center height is 6.5 mm. MuJoCo~\cite{mujoco} resolves contact at 1 ms using an elliptic friction cone. The support plane contributes a regularized friction wrench. For translational velocity $v$, angular velocity $\omega$, effective radius $c$ and support coefficient $\mu$, we apply
+\[
+   (F_x,F_y,\tau)=-\mu mg\,\frac{(v_x,v_y,c^2\omega)}
+   {\sqrt{\|v\|^2+c^2\omega^2+\epsilon^2}},\qquad \epsilon=0.006\ {\rm m/s}.
+\]
+The wrench dissipates power and approaches an ellipsoidal boundary at large speed. Its velocity regularization permits low-speed slip. The physical pressure field and local material variation are unknown. The contact and support coefficients are effective fit parameters.
+\lab{Selection.} In the reference replay, we prescribe measured tip positions to a kinematic body before each step. We never reset the steel block after initialization. We evaluate $7\times13\times11=1{,}001$ triples. The support coefficient spans $0.2$ to $0.8$ in increments of $0.1$, $c$ spans 12 to 48 mm in increments of 3 mm, and tip friction takes values $\{.02,.05,.10,.15,.20,.25,.30,.40,.50,.60,.75\}$. With $R=60.5$ mm, the pose loss is
+\[
+ L_P=\frac{1}{|I|}\sum_{i\in I}
+ \left(\|p_i-\hat p_i\|_2+R\,|\theta_i-\hat\theta_i|\right),
+ \quad I=\{180,\ldots,400\}\ {\rm ms}.
+\]
+Positions in this loss are measured in mm and angles in radians. We use samples 401--800 ms for a conditional continuation check. Future tip motion remains known. The split was chosen in an exploratory analysis of the same recording. The later object states do not enter this fit, but the final measured pose defines the subsequent robot task.
+\lab{Context.} Yu et al.~\cite{yu} study variations across a broad collection of real pushes. Ajay et al.~\cite{ajay} learn stochastic residuals to improve physical predictions. We keep the contact law fixed and study how finite sets of plausible fits change a controller comparison. The selected candidates are neither posterior samples nor calibrated confidence bounds.
+\newpage
+\tagline{02 \quad MODEL CHECKS}
+\section{Pose agreement and force disagreement}
+\begin{center}\includegraphics[width=\linewidth]{fit.pdf}\end{center}
+\captionline{2}{Left: center paths. Middle: rotation relative to the initial yaw. Right: unfiltered planar force magnitudes from the sensor and the simulated contact. The shading in the time plots marks the fit window. Narrow peaks and intermittent contacts motivate a separate force check.}
+\begin{center}
+\begin{tabular}{lrrrrrr}\toprule
+ & $\mu$ & $c$ (mm) & Tip & Fit XY (mm) & Tail XY (mm) & Tail yaw ($^\circ$)\\\midrule
+Fixed parameters & .40 &35&.20&1.358&3.455&16.199\\
+Position loss & .40&27&.10&0.452&2.691&7.980\\
+Joint pose loss & .20&21&.10&0.539&2.336&1.142\\\bottomrule
+\end{tabular}\end{center}
+{\small\textbf{Table 1.} Mean errors over time. XY denotes the Euclidean error of the object center. Yaw is absolute error. The nominal setting is a hand-chosen reference.}
+\lab{What the prefix identifies.} The position-only fit has lower prefix position error. The joint objective gives up 0.087 mm there while reducing tail angular error by $6.84^\circ$. Its support coefficient is on the lower edge of the search. A good conditional fit therefore offers limited evidence about the true physical parameters. Among the top twelve pose fits, prefix scores range from 0.905 to 1.532 mm.
+\lab{Force diagnostic.} We compute the norm of measured planar force and compare it with the norm of simulated contact force projected onto the table. From 230 to 470 ms inclusive, the mean magnitudes are 4.07 and 2.06 N. The kinematic driver imposes positions without prescribing measured velocities. Impulses, sensor filtering and timestamp alignment complicate direct force comparison. We do not interpret the fitted model as a validated force simulator.
+\lab{Alternative driver.} We repeat all 1,001 fits with a two-slider, 50 kg driver whose position and forward-difference velocity are prescribed at the beginning of every step. Define $L_F$ as the mean absolute difference of force magnitudes after separate 15-sample box filters, using centers 180--400 ms. Smoothing uses a seven-sample margin on either side. This exploratory force fit thus accesses force samples through 407 ms. No such margin applies to the pose-only fit.
+\begin{center}
+\begin{tabular}{lrrrr}\toprule
+Selection loss & Tail XY (mm) & Tail yaw ($^\circ$) & Mean force (N) & Force MAE (N)\\\midrule
+$L_P$ or $L_P+L_F$ &2.575&1.845&2.093&1.454\\
+$L_P+2L_F$ &1.916&4.640&4.020&1.006\\
+$L_F$ alone &7.638&23.418&2.885&1.317\\\bottomrule
+\end{tabular}\end{center}
+{\small\textbf{Table 2.} Weights have units mm/N. Force MAE uses filter centers 408--579 ms. Mean force uses the same 230--470 ms window as above. Weight two selects model 8 of the original ranking. These weights were explored after seeing the force mismatch.}
+\newpage
+\tagline{03 \quad ROBOT CONTROL}
+\section{Executing the action family}
+\lab{Actions.} For the measured tip path $u(t)$, each branch commands
+\[
+ u_{h,e}(t)=u(0)+(1+e/50)\,\mathcal R(h)\,[u(t)-u(0)] .
+\]
+Heading $h$ spans $-24^\circ$ to $24^\circ$ and nominal extra stroke $e$ spans $-12$ to $12$ mm, both in increments of two. The denominator is a nominal 50 mm length. Each of the 325 paths shares its starting point. The perturbations alter steering and speed as well as the endpoint. The target is always the measured final object pose.
+\lab{Embodiment.} We attach a probe to the hand of the MuJoCo Menagerie Panda~\cite{panda}. The seven arm joints follow actuator targets, and the fingers maintain a fixed command. We initialize the arm by damped Jacobian inverse kinematics with a downward tool orientation. Every 10 ms we solve for joint target $q^*$ at the next sampled waypoint. With position gains $K$, damping gains $D$ and bias vector $b$ evaluated at the current state, the position command is $q^*+K^{-1}b$. The velocity feedforward command adds $K^{-1}D(q^*_k-q^*_{k-1})/0.01$. The actuator force limits of the supplied model remain active. Only the probe contacts the block. Arm and table contacts are monitored, while shaft and decorative geometry do not take part in the task contact.
+\lab{Goal-aware stop.} A third controller uses feedforward until the simulated block lies within both 3.5 mm and $3.5^\circ$ of the goal. It then holds the preceding commanded waypoint. This controller has privileged access to the simulated object state. Residual motion can still move the part after a stop. We use a fixed final test at 800 ms with a 5 mm and $5^\circ$ tolerance and zero forbidden contacts.
+\begin{center}\includegraphics[width=.99\linewidth]{rank.pdf}\end{center}
+\captionline{3}{Left: paired commands plotted as separate executions for the rank-one fit. Tracking error averages the 81 saved probe positions. Right: the count of commands reaching the measured target depends on the controller and the parameter triple.}
+\lab{Why the ranking changes.} For $h=-6^\circ$ and $e=+2$ mm, feedforward reduces mean probe tracking error from 6.19 to 0.22 mm. Final position error rises from 2.81 to 6.18 mm as the part travels beyond the target. At $h=-8^\circ$ and $e=-4$ mm, feedforward instead lowers final yaw error from $6.63^\circ$ to $4.95^\circ$, switching a failure to a pass. The lagging controller can compensate for overtravel on some branches. Neither case establishes that lag is a generally desirable control strategy.
+\newpage
+\tagline{04 \quad INTERPRETATION}
+\section{Sensitivity and evidence limits}
+\begin{center}
+\begin{tabular}{lrrrrrr}\toprule
+Fit rank & $\mu$ & $c$ (mm) & Tip & Position & Feedforward & Stop \\\midrule
+1 & .20&21&.10&32&26&27\\
+2 & .20&24&.05&25&16&16\\
+6 & .40&24&.05&28&28&43\\
+12 & .30&24&.10&31&27&38\\\bottomrule
+\end{tabular}\end{center}
+{\small\textbf{Table 3.} Counts over 325 commands per cell. Four fits and three controllers yield 3,900 primary robot episodes. This deterministic sensitivity sweep uses selected ranks.}
+\lab{Paired changes.} On model 1, both open-loop task-space controllers pass 15 commands and fail 282. The remaining 28 comprise 11 gains and 17 losses for feedforward. Mean tracking error falls from 5.951 to 0.231 mm, while mean final position error increases from 7.769 to 8.112 mm. At equal numeric tolerances of 3 mm and $3^\circ$, the counts are 11 versus 6. At 8 mm and $8^\circ$, they are 81 versus 69. The stop rule triggers 28 times on model 1 and never on model 2. Its largest gain over feedforward occurs on model 6.
+\lab{Exploratory reversal.} After observing the force discrepancy, we ran 975 further episodes under the weight-two fit from Table 2 ($\mu=0.4$, $c=24$ mm, tip friction 0.1). Position control passes 29 commands, feedforward 30 and the stop rule 47. The change from a six-command deficit to a one-command advantage for feedforward illustrates sensitivity to the model-selection criterion. We chose this comparison after inspecting data. It is not an independent replication.
+
+\lab{Numerics and model spread.} Repeating the 975 model-1 cases at a 0.5 ms step with the same control interval changes zero pass labels. This checks discretization for fixed parameters, not physical correctness. Separately, we replay each path with a kinematic driver under all twelve leading fits. Their median within-command yaw range is $10.06^\circ$, and the maximum reaches $17.16^\circ$. For 70 commands, at least one but fewer than twelve predictions meet the goal. None pass under every fit. These 3,900 driver replays do not use the Panda and are excluded from Table 3.
+\lab{Limitations and next experiment.} Every outcome away from the recorded path is synthetic. The planar model omits compliance of the real tool, surface inhomogeneity and out-of-plane motion. A fixed horizon can reward lag. The findings neither rank real controllers nor demonstrate transfer across objects. A prospective study should freeze the fit and thresholds, execute paired commands from both disagreement regions and a shared-success region, randomize execution order and repeat the physical trials after resetting pose. Entire objects and surfaces should be held out. The key test is whether predicted changes in success agree with measured changes, with uncertainty estimated across independent reset groups.
+\vspace{-6pt}
+\begin{thebibliography}{5}\small
+\bibitem{yu} P. K. T. Yu, M. Bauza, N. Fazeli and A. Rodriguez. \href{https://arxiv.org/abs/1604.04038}{More than a Million Ways to Be Pushed: A High-Fidelity Experimental Dataset of Planar Pushing}. IROS, 2016.
+\bibitem{record} MIT MCube. \href{https://github.com/mcubelab/push-est-public}{Push-est-public}, plywood hexagon example and shape database. \href{https://mcube.mit.edu/push-dataset/index.html}{Measurement conventions}.
+\bibitem{ajay} A. Ajay et al. \href{https://lis.csail.mit.edu/pubs/ajay-iros18.pdf}{Augmenting Physical Simulators with Stochastic Neural Networks: Case Study of Planar Pushing and Bouncing}. IROS, 2018.
+\bibitem{mujoco} E. Todorov, T. Erez and Y. Tassa. MuJoCo: A physics engine for model-based control. IROS, 2012.
+\bibitem{panda} Google DeepMind. \href{https://github.com/google-deepmind/mujoco_menagerie/tree/main/franka_emika_panda}{MuJoCo Menagerie, Franka Emika Panda model}. Apache 2.0.
+\end{thebibliography}
+\input{extra.tex}
+\end{document}

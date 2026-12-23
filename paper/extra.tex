@@ -1,0 +1,17 @@
+\input{reset.tex}
+\newpage
+\tagline{05 \quad EXTENDED EXPERIMENTS}
+\section{Tracking, latency and the initial contact}
+\lab{Design.} We ran 48,750 additional simulations with the same 325 commands and five fits. Each trial holds its final waypoint from 800 to 1,200 ms. Across 4,875 repeated baseline conditions, the 800 ms pass labels matched the earlier runs and the stored mean tracking, position and angular errors agreed within $10^{-6}$ in mm or degrees. These checks reuse the same simulator and data.
+\begin{center}\includegraphics[width=.99\linewidth]{extended.pdf}\end{center}
+\captionline{4}{Counts at 800 ms for five fits. Markers show evaluated conditions. The stop rule in B uses full velocity feedforward. The vertical scale counts commands in this grid.}
+\lab{Gain and horizon.} Scaling only the velocity term from 0 to 1.5 in steps of 0.25 yields 11,375 executions. Full feedforward has the lowest mean tracking error on each fit. Relative to zero gain, it increases the number of successes on one fit, ties on one and decreases it on three. Extending the deadline flips seven labels under position control on fit 1, with 32 passes becoming 31. Full feedforward stays at the same 26 passes. The gap survives this hold test.
+\par\lab{Delay.} For 8,125 runs, the stop decision at time $t$ uses the simulated pose at $t-d$, beginning when $t\ge d$. The controller holds the latest commanded waypoint on detection. On fit 6, increasing $d$ from zero to 10 and 20 ms reduces the count from 43 to 32 and 28, respectively. All three settings trigger 35 times. On fit 2 the rule never triggers. A delayed measurement can matter even when the detection count is unchanged.
+\par\lab{Initial pose.} In 13,000 trials we shift the block by $\pm2$ mm in world $y$ or rotate it by $\pm2^\circ$, using both position and feedforward control. The goal stays fixed. The original tip can overlap the simulated part by up to 0.66 mm at initialization. A further 16,250 trials include the nominal pose and all four perturbations. We offset the probe by $-0.75[1+\cos(\pi t/150)]$ mm in $x$ for $0\le t\le150$ ms. Every start is then free of contact. This also changes the early motion, so it cannot isolate overlap alone.
+\begin{center}
+\begin{tabular}{lrrrrr}\toprule
+Fit & Nominal & $y+2$ mm & $y-2$ mm & Yaw $+2^\circ$ & Yaw $-2^\circ$\\\midrule
+\resetrows
+\bottomrule\end{tabular}
+\end{center}
+{\small\textbf{Table 4.} Each entry gives original / clear-start feedforward passes out of 325 at 800 ms. The offset signs refer to the aligned simulation frame. These perturbations probe local sensitivity around a single recorded push.}

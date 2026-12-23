@@ -1,0 +1,10 @@
+*.csv -text
+*.stl binary
+*.obj -text
+*.pdf binary
+*.mp4 binary
+docs/three.js linguist-vendored
+docs/panda.js linguist-generated
+docs/sweeps.js linguist-generated
+docs/data.js linguist-generated
+assets/assets/** linguist-vendored

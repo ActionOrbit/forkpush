@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "Please cite the ForkPush project and the original MIT MCube dataset when using this work."
+title: "ForkPush"
+type: software
+authors:
+  - name: ActionOrbit
+repository-code: "https://github.com/ActionOrbit/forkpush"
+url: "https://actionorbit.github.io/forkpush/"
+keywords:
+  - robotic manipulation
+  - planar pushing
+  - MuJoCo
