@@ -1,0 +1,61 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ForkPush · 机械臂跟得更准，钢块就推得更准吗？</title>
+<meta name="description" content="从一条真实推移记录出发，探索 325 条动作分支，比较三种控制器在七轴 Franka Panda 仿真中的表现。">
+<meta property="og:title" content="ForkPush · Does better tracking lead to better pushing?">
+<meta property="og:description" content="Explore 325 actions and three controllers in a real-to-simulation study of robotic pushing.">
+<meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:image" content="https://actionorbit.github.io/forkpush/preview.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#091119"><link rel="stylesheet" href="site.css">
+</head><body>
+<header><nav><a class="brand" href="#"><svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M4 25V14L15 4l11 10v11M15 4v20M4 14h22"/></svg>ActionFork<span> / 02</span></a><div class="spacer"></div><a href="#twin">Real2Sim</a><a href="#lab">实验台</a><a href="#results">研究结果</a><a class="pill" href="https://github.com/ActionOrbit/forkpush">GitHub ↗</a></nav></header>
+<main>
+<section class="hero">
+<div id="stage"><canvas id="canvas" aria-label="可拖动旋转的 Franka Panda 动作回放"></canvas><div id="loading">正在加载机械臂模型…</div><div class="stagebar"><div class="toggle"><button id="wide" class="on">机械臂</button><button id="close">接触特写</button></div><button id="reset" title="重置视角">↺</button></div>
+<div class="readout"><i></i> FRANKA PANDA <span> / 7 DOF</span></div>
+<div class="transport"><button id="play" title="播放或暂停">Ⅱ</button><input id="seek" type="range" min="0" max="80" step="1" value="0" aria-label="仿真时间"><output id="clock">000 ms</output><button id="slow">0.25×</button></div></div>
+<div class="lead"><div class="eyebrow"><i></i> RESEARCH PROTOTYPE <span>/</span> ONE MEASURED PUSH</div>
+<h1>Fork<span>Push</span></h1>
+<h2>机械臂跟得更准，<br>钢块就推得更准吗？</h2>
+<p>用一条实测轨迹校准仿真，把 325 条推移指令交给三种控制器。试试把探针跟踪误差从 5.95 mm 降到 0.23 mm，钢块会停在哪里。</p>
+<div class="actions"><a class="primary" href="#lab">进入交互实验　↘</a><button id="showfilm">▷　看对照短片</button></div></div>
+</section>
+<div class="ribbon"><div><b>1,001</b><small>候选接触模型</small></div><div><b>325</b><small>动作分支</small></div><div><b>3,900</b><small>主实验仿真回合</small></div><div><b>0</b><small>本项目实机试验</small></div></div>
+<section id="twin" class="sect"><div class="eyebrow">01　/　REAL TO SIM</div><h2>同样的推杆轨迹，钢块转过多少度？</h2><p class="subtitle">MIT 的机器人把六边形钢块推过约 42 mm，钢块顺时针转了 33.8°。把实测推杆路径送进仿真，物体运动由接触求解。切换拟合方式，比较实测与仿真的差距。</p>
+<div class="card twin"><div><div class="label">YAW CHANGE　/　转角随时间变化</div><canvas id="chart" width="1140" height="540"></canvas>
+<div class="key"><span>●　实测物体</span><span>●　仿真输出</span><span>┊　400 ms 分界</span></div></div>
+<div class="fit"><div class="label">CONTACT MODEL　/　接触模型</div><div id="models"></div>
+<div class="numbers"><div><b id="mm"></b><small>后段平均位置误差</small></div><div><b id="deg"></b><small>后段平均角度误差</small></div></div>
+<p>180–400 ms 用于选参，401–800 ms 用于同轨迹后段评估。整段推杆输入已知，未使用后段物体位姿做拟合。</p></div></div>
+</section>
+<div class="card force"><div><div class="eyebrow">FORCE CHECK　/　另一种证据</div><h3>轨迹接近，接触力却差了一半。</h3><p>230–470 ms 的实测平均推力为 4.07 N，主模型为 2.06 N。改用显式速度输入，并提高力误差的权重后，均值接近到 4.02 N，但后段角度误差增加到 4.64°。三条曲线采用 15 ms 滑动平均，图中均值由平滑前的信号计算。</p></div><div><canvas id="forcecurve" width="1024" height="360"></canvas><div class="key"><span>●　传感器</span><span>●　主模型</span><span>●　力加权模型</span></div></div></div>
+<section class="sect" id="lab"><div class="eyebrow">02　/　INTERACTIVE LAB</div><h2>把同一次推移，分成 325 种可能。</h2>
+<p class="subtitle">点击网格改变方向和行程。每格代表一次离线仿真，目标是复现实测终态。绿色轮廓始终是原始实测参考，分支没有对应的实机真值。</p>
+<div class="presets"><button id="share">复制当前实验链接</button><button data-p="-6,2">01　跟得准，推过头</button><button data-p="-8,-4">02　前馈救回的动作</button><button data-p="24,12">03　模型分歧最大</button><button data-p="0,0">↺　原始轨迹</button></div>
+<div class="labgrid">
+<div class="card map"><div class="row"><b>动作空间</b><span id="score"></span></div><div id="policies"></div>
+<div class="row vals"><span id="hv"></span><span id="ev"></span></div>
+<canvas id="map" tabindex="0" aria-label="横向为偏转角，纵向为行程变化。方向键选择" width="1000" height="545"></canvas>
+<div class="row caption"><span>−24°</span><span>推移方向偏转</span><span>+24°</span></div>
+<div class="key"><span>■　通过</span><span>■　仅位置超差</span><span>■　仅角度超差</span><span>■　两项超差</span></div>
+<label>终态阈值 <input type="range" min="2" max="10" value="5" id="tol"><output id="limit">5 mm / 5°</output></label></div>
+<div class="card top"><div class="row"><b>接触与终态</b><button id="in3d">在 3D 中看 ↗</button></div>
+<canvas id="plan" width="980" height="530"></canvas>
+<div class="row"><button id="rerun">↻　回放</button><input id="local" aria-label="俯视回放进度" type="range" min="0" max="80" value="80"><span id="localtime"></span></div>
+<div class="key"><span>◇　实测参考</span><span>●　仿真钢块</span><span>·　12 组模型终点</span></div>
+<div id="ends"></div>
+<p id="disagree"></p></div>
+</div>
+</section>
+<section class="sect" id="results"><div class="eyebrow">03　/　FINDINGS</div><h2>探针跟踪误差降低了 96%，<br>达标动作却少了 6 个。</h2>
+<p class="subtitle">在拟合排名第一的模型上，速度前馈让探针贴近指令路径。钢块的终态还受转动、接触位置和剩余行程影响。试着切换另一组拟合参数，看控制器排名会不会变。</p>
+<div class="card report"><div class="row"><b>控制器对照 · 每组 325 次</b><div id="ranks"></div></div><div id="ranking"></div><p>通过条件固定为终点距离 ≤ 5 mm、转角误差 ≤ 5°，并且没有非预期碰撞。目标停推使用仿真物体真值，属于额外观测条件。模型 8 是看到力偏差后补做的 975 次实验，单独列出。</p></div>
+<div class="notes"><div><b>01　数据来源</b><p>MIT MCube 的单条真实记录，含 205 个推杆样本、207 个物体样本和 206 个力传感器样本。主实验用位姿拟合，另做了力信号对照。</p><a href="https://mcube.mit.edu/push-dataset/index.html">原始数据说明 ↗</a></div>
+<div><b>02　模型与控制</b><p>MuJoCo 以 1 kHz 求解。七轴 Panda 每 10 ms 更新一次关节目标。钢块在平面内移动和旋转，桌面摩擦由等效模型近似。</p><a href="https://github.com/google-deepmind/mujoco_menagerie/tree/main/franka_emika_panda">机械臂来源 ↗</a></div>
+<div><b>03　研究边界</b><p>实测样本只有一条。仿真中的控制器对照无法验证未采集的真实动作。控制器排名随接触参数变化。结果仅适用于本次仿真实验。</p><a href="study.pdf">English research brief ↗</a></div></div>
+</section>
+<footer><div class="brand">ForkPush<span>/ Research demo</span></div><a href="study.pdf">研究简报 PDF ↗</a><a href="calibration.csv" download>参数拟合 ↓</a><a href="branches.csv" download>双控制器 ↓</a><a href="stress.csv" download>补充实验 ↓</a><a href="alternative.csv" download>力加权控制 ↓</a><a href="halfstep.csv" download>步长复测 ↓</a><a href="spread.csv" download>模型分歧 ↓</a><a href="Panda-LICENSE.txt">Panda</a><a href="three-LICENSE.txt">Three.js</a></footer>
+</main>
+<dialog id="film"><button id="exit">×</button><video controls playsinline preload="none" src="ForkPush.mp4"></video></dialog>
+<script src="three.js"></script><script src="panda.js"></script><script src="data.js"></script><script src="robot.js"></script><script src="app.js"></script></body></html>
